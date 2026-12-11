@@ -1,2 +1,0 @@
-# MTECH-GLOBAL
-Your premier partner for commercial kitchen and dishwashing solutions.
