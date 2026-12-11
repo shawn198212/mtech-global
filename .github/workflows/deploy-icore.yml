@@ -22,36 +22,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Upload website files over explicit FTPS
-        env:
-          FTP_HOST: ${{ secrets.MTECH_FTP_HOST }}
-          FTP_USER: ${{ secrets.MTECH_FTP_USER }}
-          FTP_PASSWORD: ${{ secrets.MTECH_FTP_PASSWORD }}
-          FTP_DIR: ${{ vars.MTECH_FTP_DIR }}
-        shell: python
+      - name: Stage MTECH website
         run: |
-          import os
-          import ssl
-          from ftplib import FTP_TLS
-          from pathlib import Path
+          mkdir upload
+          cp -R assets index.html main.js style.css upload/
 
-          settings = {key: os.environ[key] for key in ("FTP_HOST", "FTP_USER", "FTP_PASSWORD", "FTP_DIR")}
-          missing = [key for key, value in settings.items() if not value.strip()]
-          if missing:
-              raise SystemExit("Missing deployment settings: " + ", ".join(missing))
-
-          files = sorted(path for path in Path("assets").rglob("*") if path.is_file())
-          files.extend(map(Path, ("style.css", "main.js", "index.html")))
-          with FTP_TLS(context=ssl.create_default_context(), timeout=60) as ftp:
-              ftp.connect(settings["FTP_HOST"], 21)
-              ftp.login(settings["FTP_USER"], settings["FTP_PASSWORD"])
-              ftp.prot_p()
-              ftp.cwd(settings["FTP_DIR"])
-              # Verify the existing MTECH document root before writing any files.
-              existing = set(Path(name).name for name in ftp.nlst())
-              if not {"index.html", "style.css", "main.js", "assets"} <= existing:
-                  raise SystemExit("The selected directory does not contain the MTECH site.")
-              for path in files:
-                  with path.open("rb") as source:
-                      ftp.storbinary("STOR " + path.as_posix(), source)
-              print(f"Uploaded {len(files)} website files.")
+      - name: Upload MTECH website over explicit FTPS
+        uses: SamKirkland/FTP-Deploy-Action@3a9c65ae0fc12ac924ccef8afc26941cc43aad0b # v4.4.0
+        with:
+          server: ${{ secrets.MTECH_FTP_HOST }}
+          username: ${{ secrets.MTECH_FTP_USER }}
+          password: ${{ secrets.MTECH_FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          security: loose
+          local-dir: ./upload/
+          server-dir: ${{ vars.MTECH_FTP_DIR }}
+          state-name: .mtech-ftp-deploy-state.json
