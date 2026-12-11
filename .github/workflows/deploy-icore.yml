@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths:
+      - .github/workflows/deploy-icore.yml
       - index.html
       - main.js
       - style.css
